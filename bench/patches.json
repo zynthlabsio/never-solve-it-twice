@@ -1,0 +1,83 @@
+{
+  "patches": [
+    {
+      "incident_id": "INC-01",
+      "title": "Pagination drops the last page",
+      "symptom": "GET /items?page=3 returns [] although 25 items exist with page_size=10.",
+      "root_cause": "Offset computed as page * page_size with 1-based pages, skipping a full page.",
+      "fix": "offset = (page - 1) * page_size",
+      "decision_trace": [
+        "Reproduced with 25 rows, page_size=10: page 3 empty, page 2 shows rows 21-25.",
+        "Ruled out DB query: raw SQL with OFFSET 20 returns rows 21-25.",
+        "Found offset = page * page_size in list_items(); page is 1-based.",
+        "Fix offset = (page - 1) * page_size; regression test test_last_page added."
+      ],
+      "verification": "executable check 'pagination' passes"
+    },
+    {
+      "incident_id": "INC-02",
+      "title": "Timezone-naive expiry comparison",
+      "symptom": "Session tokens expire immediately for users east of UTC.",
+      "root_cause": "datetime.utcnow() (naive) compared with timezone-aware expiry from JWT.",
+      "fix": "Use datetime.now(timezone.utc) everywhere; store expiry as aware UTC.",
+      "decision_trace": [
+        "401s correlate with user timezone, not token age.",
+        "JWT exp is aware UTC; server compares against naive utcnow() shifted by local offset.",
+        "Replaced utcnow() with now(timezone.utc); added test with +07:00 clock."
+      ],
+      "verification": "executable check 'timezone' passes"
+    },
+    {
+      "incident_id": "INC-03",
+      "title": "Retry loop double-charges on timeout",
+      "symptom": "Customers charged twice when payment gateway times out.",
+      "root_cause": "Retry re-sends charge without idempotency key; first attempt actually succeeded.",
+      "fix": "Generate one idempotency key per order and reuse it across retries.",
+      "decision_trace": [
+        "Gateway logs show two successful charges, one client timeout.",
+        "Retry path creates a fresh request with no idempotency key.",
+        "Key = order_id + attempt_group, persisted before first send; retries reuse it."
+      ],
+      "verification": "executable check 'idempotency' passes"
+    },
+    {
+      "incident_id": "INC-04",
+      "title": "Cache stampede after deploy",
+      "symptom": "DB CPU hits 100% for ~2 minutes after every deploy.",
+      "root_cause": "Cache keys include app version, so every deploy cold-starts the whole cache.",
+      "fix": "Drop version from cache key; use explicit schema version only on shape change.",
+      "decision_trace": [
+        "Hit rate graph drops to 0 exactly at deploy timestamps.",
+        "Key format f'{app_version}:{entity}:{id}' found in cache layer.",
+        "Removed app_version from key; hit rate stays >95% across deploys."
+      ],
+      "verification": "executable check 'cache_key' passes"
+    },
+    {
+      "incident_id": "INC-05",
+      "title": "CSV import mangles leading zeros",
+      "symptom": "Imported SKUs lose leading zeros: 00123 becomes 123.",
+      "root_cause": "CSV reader infers numeric type for all-digit columns.",
+      "fix": "Force dtype=str for sku column; validate against ^[0-9]{5}$.",
+      "decision_trace": [
+        "Raw CSV contains 00123; DB row contains 123.",
+        "pandas read_csv infers int64 for the sku column.",
+        "Pinned dtype={'sku': str}; round-trip test added."
+      ],
+      "verification": "executable check 'csv_sku' passes"
+    },
+    {
+      "incident_id": "INC-06",
+      "title": "WebSocket reconnect storm",
+      "symptom": "After a server restart, clients reconnect in a thundering herd and OOM the node.",
+      "root_cause": "Fixed 1s reconnect delay, no jitter, no backoff.",
+      "fix": "Exponential backoff with full jitter: delay = random(0, min(30s, 2^attempt)).",
+      "decision_trace": [
+        "Connection graph: 50k connects inside 2s of restart.",
+        "Client config reconnect_delay=1000ms constant for all clients.",
+        "Shipped jittered exponential backoff; restart spike flattened 40x."
+      ],
+      "verification": "executable check 'backoff' passes"
+    }
+  ]
+}

@@ -290,12 +290,16 @@ class MekoClient:
         return _unwrap_tool_result(result)
 
     def _args(self, base: dict[str, Any], datapack_id: Optional[str],
-              extra: dict[str, Any]) -> dict[str, Any]:
+              extra: dict[str, Any], *, agent: bool = True) -> dict[str, Any]:
         args = dict(base)
         dp = datapack_id if datapack_id is not None else self.datapack_id
         if dp is not None:
             args.setdefault("datapack_id", dp)
-        args.setdefault("agent_id", self.agent_id)
+        # Some tools reject agent_id outright (pydantic unexpected keyword):
+        # track_token_usage and selflearning_* have no agent_id property in
+        # the live schema (verified 12 Dec 2026) — pass agent=False there.
+        if agent:
+            args.setdefault("agent_id", self.agent_id)
         if args.get("conversation_id") is None:
             args["conversation_id"] = self.conversation_id
         args.update(extra)
@@ -384,8 +388,11 @@ class MekoClient:
         """Create a stored conversation. session_id is the dedup key.
 
         Adopts the returned conversation id as this client's trace
-        conversation_id for subsequent calls.
+        conversation_id for subsequent calls. Live schema: metadata is a
+        JSON *string* (same as memory_add) — dicts are serialised here.
         """
+        if isinstance(metadata, dict):
+            metadata = json.dumps(metadata)
         args = self._args({"session_id": session_id, "title": title,
                            "metadata": metadata}, datapack_id, kwargs)
         args.pop("conversation_id", None)  # not in conversation_create schema
@@ -403,7 +410,14 @@ class MekoClient:
                                  datapack_id: Optional[str] = None,
                                  metadata: Optional[dict[str, Any]] = None,
                                  **kwargs: Any) -> Any:
-        """Save one user/assistant turn (1 quota turn). seed makes it idempotent."""
+        """Save one user/assistant turn (1 quota turn). seed makes it idempotent.
+
+        metadata is a JSON string in the live schema; dicts are serialised.
+        agent_id must match the one used in conversation_create (the client
+        default), so the phase agent is recorded in metadata, not agent_id.
+        """
+        if isinstance(metadata, dict):
+            metadata = json.dumps(metadata)
         return self.call_tool("conversation_add_message", self._args(
             {"conversation_id": conversation_id, "input": input, "output": output,
              "reasoning": reasoning, "plan": plan, "seed": seed, "metadata": metadata},
@@ -437,7 +451,7 @@ class MekoClient:
              "input_tokens": input_tokens, "output_tokens": output_tokens,
              "total_tokens": total_tokens if total_tokens is not None
              else input_tokens + output_tokens,
-             "message_id": message_id}, datapack_id, kwargs))
+             "message_id": message_id}, datapack_id, kwargs, agent=False))
 
     # -- artifacts -----------------------------------------------------------
     def artifact_put(self, filename: str, content: bytes, *,
@@ -468,11 +482,16 @@ class MekoClient:
                                       datapack_id: Optional[str] = None,
                                       conversation_id: Optional[str] = None,
                                       **kwargs: Any) -> Any:
-        """Request a presigned URL, then POST the file bytes to it.
+        """Request a presigned URL, then upload the file bytes to it.
 
-        Returns the tool response plus ``_upload_status`` (HTTP status of the
-        byte upload, or 'already_uploaded'). Indexing is async; poll with
-        knowledgebase_document_status(document_key=resp['key']).
+        Live contract (tool description, verified 12 Dec 2026): POST
+        multipart/form-data to the returned ``url`` with every key in
+        ``fields`` as a form field *in order*, then the file bytes as the
+        last field, named "file". A raw-body POST is rejected by S3.
+        Returns the tool response plus ``_upload_status`` (HTTP status of
+        the byte upload). The presigned ``url``/``fields`` are credentials
+        for one upload — callers must not persist them. Indexing is async;
+        poll knowledgebase_document_status(document_key=resp['key']).
         """
         p = Path(path)
         data = p.read_bytes()
@@ -482,9 +501,13 @@ class MekoClient:
              "content_head_base64": base64.b64encode(data[:3072]).decode("ascii"),
              "conversation_id": conversation_id}, datapack_id, kwargs))
         if isinstance(resp, dict) and not resp.get("already_uploaded"):
-            url = resp.get("upload_url") or resp.get("url") or resp.get("presigned_url")
+            url = resp.get("url") or resp.get("upload_url") or resp.get("presigned_url")
             if url:
-                up = requests.post(url, data=data, timeout=self.timeout)
+                fields = resp.get("fields") or {}
+                # requests preserves list order; file must come last.
+                form = [(k, str(v)) for k, v in fields.items()]
+                form.append(("file", (p.name, data)))
+                up = requests.post(url, files=form, timeout=self.timeout)
                 resp = {**resp, "_upload_status": up.status_code}
                 if up.status_code >= 400:
                     raise MekoError(f"knowledgebase byte upload HTTP {up.status_code}: "
@@ -496,6 +519,13 @@ class MekoClient:
                                       **kwargs: Any) -> Any:
         return self.call_tool("knowledgebase_document_status", self._args(
             {"document_key": document_key}, datapack_id, kwargs))
+
+    # -- self-learning (context quality) -------------------------------------
+    def selflearning_status(self, *, datapack_id: Optional[str] = None,
+                            last: Optional[str] = None, **kwargs: Any) -> Any:
+        """Datapack context-quality report: strong-match rate + fix to-dos."""
+        return self.call_tool("selflearning_status", self._args(
+            {"last": last}, datapack_id, kwargs, agent=False))
 
 
 # ---------------------------------------------------------------------------

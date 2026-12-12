@@ -21,7 +21,7 @@ first — at equal fix quality.
                   │ Meko datapack (shared)         │
                   │ conversations · memory ·       │
                   │ knowledge · artifacts ·        │
-                  │ decision traces · Postgres     │
+                  │ decision traces · token usage     │
                   └────────────────────────────────┘
 ```
 
@@ -34,7 +34,11 @@ first — at equal fix quality.
   endpoint (`https://mcp.mekodata.ai/mcp`, streamable HTTP, API key from
   env only). Exposes the memory surface the harness and benchmark share:
   `search`, `add`, `promote`, plus conversation, knowledge-base, artifact,
-  Postgres-row, and token-tracking calls.
+  and token-tracking calls. (`src/meko_trace.py` is the recorder that
+  drives those calls per incident run and writes the committable
+  evidence file.) Note: the live MCP surface (49 tools, enumerated
+  12 Dec 2026) has **no Postgres/SQL tool**; structured incident rows
+  therefore live in the `patches.json` artifact and memory metadata.
 - **Benchmark** (`bench/run_bench.py`): self-contained runner comparing
   baseline vs warm on the same incident set. Depends only on the memory
   interface, so it runs against Meko or against the local simulation
@@ -49,7 +53,7 @@ benchmark honest and portable:
 
 | Operation | Meko | Local simulation |
 |---|---|---|
-| `add(entry)` | `memory_add` (+ conversation message, Postgres row) | append to in-process list |
+| `add(entry)` | `memory_add` (+ conversation messages, artifact rows) | append to in-process list |
 | `promote(id)` | `memory_promote` to shared knowledge | set `promoted=True` |
 | `search(query)` | `knowledgebase_search` over promoted fixes (live-verified; `context_search` KB bucket returned empty for promoted memories, 12 Dec 2026) | keyword-overlap over promoted entries |
 
@@ -70,8 +74,8 @@ in the `--memory meko` run.
    guesses never enter shared knowledge, so memory cannot poison later
    agents.
 4. On pass: `memory_add` (symptom, root cause, fix, decision trace),
-   `memory_promote`, Postgres row inserted, patch stored as artifact,
-   token usage tracked.
+   `memory_promote`, conversation messages recorded, patches stored as
+   artifact, token usage tracked (`track_token_usage`).
 
 ### Warm (recurrence, fresh session, possibly different agent/model)
 
@@ -125,9 +129,13 @@ carrying it is part of the measured warm arm, not hidden.
 Free-plan quota is one-time for the account lifetime, so the live run is
 budgeted before it starts: one datapack, smoke tests kept minimal, benchmark
 run once per configuration, `results.json` stored as an artifact rather than
-re-derived. Planned spend per full live benchmark: ~6 conversations,
-~6 memory adds + promotes, ~6–12 context searches, 1 artifact — far inside
-the free limits, with headroom for the demo recording.
+re-derived. Actual spend of the traced live run (12 Dec 2026, from
+`bench/trace_evidence.json` tool-call counts): 12 conversations, 36 message
+turns, 12 token-usage rows, 7 knowledge-base searches, 2 artifact puts +
+1 get, 1 KB upload — plus the earlier 6 memory adds + 6 promotes. Far
+inside the free limits, with headroom for the demo recording. Conversation
+`session_id`s and message `seed`s are deterministic, so re-running the same
+day's trace dedupes instead of double-spending turns.
 
 ## Security
 

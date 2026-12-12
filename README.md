@@ -25,8 +25,10 @@ Three agents — **triage**, **fix**, **verify** — share one
    investigates, fixes, and verifies it the expensive way.
 2. **Promote.** The fix, root cause, and full decision trace are written to
    shared memory and promoted to shared knowledge, so every other agent can
-   find them. The incident is also recorded as a structured row
-   (id, symptom, fix, verification) in the datapack's Postgres.
+   find them. The run itself is recorded as a Meko conversation
+   (triage/fix/verify messages) with per-run token usage, and the
+   structured incident rows (id, symptom, root cause, fix, verification)
+   are stored as a `patches.json` artifact.
 3. **Warm solve.** Later, Agent B — a different session with an empty
    context — gets the same incident, reported in different words. Before
    solving, it searches shared knowledge (`knowledgebase_search` over
@@ -43,7 +45,7 @@ flowchart LR
         A1[Agent A: triage] --> A2[Agent A: fix] --> A3[Agent A: verify]
         A3 -->|decision trace + fix| P[Promote to shared knowledge]
     end
-    P --> M[(Meko datapack<br/>memory · knowledge · artifacts<br/>conversations · Postgres rows)]
+    P --> M[(Meko datapack<br/>memory · knowledge · artifacts<br/>conversations · token tracking)]
     subgraph Warm["Second time (warm, fresh session)"]
         B1[Agent B: triage] -->|knowledgebase_search| M
         M -->|retrieved fix + trace| B2[Agent B: apply fix] --> B3[Agent B: verify]
@@ -54,23 +56,29 @@ flowchart LR
 
 Meko is the only context layer — no agent keeps private state that matters.
 
-| Meko capability | Use in this project |
-|---|---|
-| Conversations | Each incident run is a conversation; triage/fix/verify messages are recorded in it |
-| Memory (`memory_add`) | Root cause + fix + decision trace written after every verified solve |
-| Learning / promotion (`memory_promote`) | Verified fixes promoted from agent memory to shared knowledge |
-| Knowledge base (`knowledgebase_upload_document` / search) | Runbooks and postmortems uploaded and searched before solving |
-| Context search (`context_search` / `knowledgebase_search`) | Warm agent's first step: search before solving (see live note below) |
-| Artifacts (`artifact_put`) | Patches and benchmark `results.json` stored as artifacts |
-| Decision tracing | The trace (what was ruled out, and why) is stored with the fix, not just the answer |
-| Postgres in context | Structured incident table: id, symptom, root cause, fix, verification |
-| Sharing | One datapack shared by all three agents and across sessions/models |
-| Token tracking (`track_token_usage`) | Per-run usage recorded for the benchmark |
+| Meko capability | Use in this project | Live evidence (12 Dec 2026, `bench/trace_evidence.json`) |
+|---|---|---|
+| Conversations (`conversation_create` / `conversation_add_message`) | One stored conversation per incident run; triage, fix, and verify each append a message | 12 conversations (6 cold + 6 warm) × 3 messages = 36 turns; `conversation_get` read-back of the warm INC-01 conversation returned its messages |
+| Memory (`memory_add`) | Root cause + fix + decision trace written after every verified solve | 6 memories added in the first live run |
+| Learning / promotion (`memory_promote`) | Verified fixes promoted from agent memory to shared knowledge | 6 promoted; `datapack_describe` reports `collective_memory_count = 6` |
+| Knowledge base (`knowledgebase_upload_document` / `knowledgebase_search`) | `docs/RUNBOOK.md` uploaded (presigned multipart) and searched before solving | Upload HTTP 204, document state `completed`, `knowledge_base_file_count = 1`; runbook search hit at rerank 0.9997 |
+| Context search (`knowledgebase_search`; `context_search`) | Warm agent's first step: search before solving (see live note below) | Warm arm retrieved the correct promoted fix 6/6 (top rerank 0.998 spot-checked) |
+| Artifacts (`artifact_put` / `artifact_get`) | Benchmark `results.json` and exported `patches.json` stored in the datapack | Both stored (`stored_in: db`); `artifact_get` round-trip of `results.json` hash-matches the local file (sha256 `50838b70…`, 6,473 bytes) |
+| Decision tracing | The trace (what was ruled out, and why) is stored with the fix and in the triage message, not just the answer | Decision traces are in the 6 promoted memories, the runbook, and every cold conversation's triage message |
+| Token tracking (`track_token_usage`) | Per-run usage recorded against each run's conversation | 12 rows (one per cold/warm run); figures are the harness `ceil(chars/4)` estimates and the recorded model label says so — no LLM bill is claimed |
+| Self-learning (`selflearning_status`) | Datapack context-quality check after the traced run | Returned quality over 10 searches with an `add_context` to-do (recorded in the evidence file) |
+| Sharing | One datapack shared by all three agents and across sessions/models | Cold team (ana/bimo/citra) and warm team (dodi/eka/fajar) share the datapack; warm hits came from the other team's promotions |
+| Postgres in context | **Not available**: the live MCP surface (49 tools, `tools/list` 12 Dec 2026) exposes no Postgres/SQL tool, so structured incident rows are kept as the `patches.json` artifact + memory metadata instead | Verified by enumerating `tools/list`; no Postgres claim is made anywhere in this repo |
 
-> Status note (honest): the live Meko run below was executed on
+> Status note (honest): the live Meko runs below were executed on
 > 12 Dec 2026 against the real datapack (`"backend": "meko"` in
-> `bench/results.json`): 6 `memory_add` + 6 `memory_promote`, then the warm
-> arm retrieved all 6 fixes from shared knowledge. Token figures are still
+> `bench/results.json`): 6 `memory_add` + 6 `memory_promote`, the warm
+> arm retrieved all 6 fixes from shared knowledge, and a traced re-run
+> (`--reuse-promoted --trace`) recorded 12 conversations / 36 messages /
+> 12 token-usage rows, stored `results.json` + `patches.json` as
+> artifacts, and uploaded the runbook to the knowledge base — ids,
+> hashes, and tool-call counts are in `bench/trace_evidence.json`
+> (presigned URLs and datapack/user ids redacted). Token figures are still
 > context-assembly estimates (`ceil(chars/4)`, both arms) and LLM-call
 > counts encode the two strategies — this harness makes no LLM call, so
 > nothing here is presented as a measured LLM bill. A local simulated
@@ -157,6 +165,8 @@ Run it against Meko once the client is integrated and `.env` is filled:
 python3 bench/run_bench.py --memory meko
 # already promoted the fixes once? search them without duplicating:
 python3 bench/run_bench.py --memory meko --reuse-promoted
+# full trace: conversations + token usage + artifacts + runbook KB upload
+python3 bench/run_bench.py --memory meko --reuse-promoted --trace
 ```
 
 If the Meko client or key is unavailable, the runner falls back to the local
@@ -175,10 +185,12 @@ Settings → API Keys), `MEKO_ENDPOINT` (default `https://mcp.mekodata.ai/mcp`),
 ## Repository layout
 
 ```
-src/       agents.py (triage / fix / verify) + meko_client.py (MCP, streamable HTTP)
+src/       agents.py (triage / fix / verify), meko_client.py (MCP, streamable HTTP),
+           meko_trace.py (conversations / artifacts / token tracking / KB upload)
 scenarios/ recurring-incident definitions (buggy code + tests per incident)
-bench/     run_bench.py + results.json — baseline vs warm benchmark
+bench/     run_bench.py + results.json + patches.json + trace_evidence.json
 docs/      ARCHITECTURE.md — design, memory policy, benchmark validity
+           RUNBOOK.md — incident runbook uploaded to the Meko knowledge base
 tests/     harness tests
 ```
 

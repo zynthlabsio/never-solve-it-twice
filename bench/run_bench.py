@@ -31,6 +31,11 @@ Usage:
     python3 bench/run_bench.py                 # local simulation
     python3 bench/run_bench.py --memory meko   # real Meko if client exists
     python3 bench/run_bench.py --out bench/results.json --repeat 3
+    python3 bench/run_bench.py --memory meko --reuse-promoted --trace
+        # + record every cold/warm run in Meko: one conversation per run
+        #   (triage/fix/verify messages), track_token_usage per run,
+        #   artifact_put results.json + patches.json, runbook KB upload.
+        #   Evidence (ids/hashes, no secrets) -> bench/trace_evidence.json
 """
 
 from __future__ import annotations
@@ -497,7 +502,48 @@ def pct_saved(baseline: float, warm: float) -> float | None:
     return round(100.0 * (baseline - warm) / baseline, 1)
 
 
-def run(memory_kind: str, repeat: int, reuse_promoted: bool = False) -> dict:
+# Same team names as src/agents.py: cold and warm solves are different
+# agents/sessions sharing only the datapack.
+COLD_TEAM = ("triage-ana", "fix-bimo", "verify-citra")
+WARM_TEAM = ("triage-dodi", "fix-eka", "verify-fajar")
+
+
+def _trace_run(recorder, inc: Incident, result: RunResult) -> None:
+    """Record one cold/warm run as a Meko conversation + token usage."""
+    if result.arm == "cold":
+        triage_in = f"Incident {inc.id}: {inc.title}\nSymptom: {inc.symptom_cold}"
+        triage_out = "Decision trace:\n" + "\n".join(
+            f"- {s}" for s in inc.decision_trace)
+        fix_out = f"Root cause: {inc.root_cause}\nFix: {inc.fix}\n" \
+                  "Verified fix promoted to shared knowledge " \
+                  "(memory_add + memory_promote)."
+        team = COLD_TEAM
+    else:  # warm: fresh session, search before solving
+        triage_in = f"Incident report (fresh session, empty context): " \
+                    f"{inc.symptom_warm}"
+        triage_out = (f"Searched shared knowledge first: hit on {inc.id} "
+                      f"({inc.title}). Retrieved promoted fix + decision "
+                      "trace; no re-investigation."
+                      if result.memory_hit else
+                      "Searched shared knowledge first: miss; fell back to "
+                      "cold investigation.")
+        fix_out = f"Applying known fix for {inc.id}: {inc.fix}"
+        team = WARM_TEAM
+    recorder.record_incident_run(
+        incident_id=inc.id, title=inc.title, arm=result.arm, team=team,
+        triage_input=triage_in, triage_output=triage_out, fix_output=fix_out,
+        verify_output=f"Executable check '{inc.check_name}': "
+                      f"{'pass' if result.passed else 'FAIL'} "
+                      f"(memory_hit={result.memory_hit}).",
+        root_cause=inc.root_cause,
+        prompt_tokens_est=result.prompt_tokens_est,
+        completion_tokens_est=result.completion_tokens_est,
+        memory_hit=result.memory_hit, passed=result.passed)
+
+
+def run(memory_kind: str, repeat: int, reuse_promoted: bool = False,
+        trace: bool = False):
+    """Returns (report, recorder_or_None)."""
     memory, backend, fallback = load_memory(memory_kind)
     if fallback:
         print(f"WARNING: {fallback}", file=sys.stderr)
@@ -509,6 +555,16 @@ def run(memory_kind: str, repeat: int, reuse_promoted: bool = False) -> dict:
             file=sys.stderr,
         )
 
+    recorder = None
+    if trace:
+        if backend == "meko" and hasattr(memory, "client"):
+            from src.meko_trace import MekoTraceRecorder
+
+            recorder = MekoTraceRecorder(memory.client)
+        else:
+            print("WARNING: --trace needs the real Meko backend; "
+                  "skipping trace recording.", file=sys.stderr)
+
     cold: list[RunResult] = []
     baseline: list[RunResult] = []
     warm: list[RunResult] = []
@@ -516,7 +572,10 @@ def run(memory_kind: str, repeat: int, reuse_promoted: bool = False) -> dict:
     for _ in range(repeat):
         # Phase 1 (cold): Agent A solves each incident, promotes the fix.
         for inc in INCIDENTS:
-            cold.append(solve_cold_or_baseline(inc, inc.symptom_cold, arm="cold"))
+            result = solve_cold_or_baseline(inc, inc.symptom_cold, arm="cold")
+            cold.append(result)
+            if recorder:
+                _trace_run(recorder, inc, result)
             if reuse_promoted:
                 continue
             memory.add(
@@ -532,11 +591,15 @@ def run(memory_kind: str, repeat: int, reuse_promoted: bool = False) -> dict:
             )
             memory.promote(inc.id)
         # Phase 2 (baseline): fresh agent, no memory, same incidents again.
+        # Not traced into Meko: by construction this arm has no context layer.
         for inc in INCIDENTS:
             baseline.append(solve_cold_or_baseline(inc, inc.symptom_warm, arm="baseline"))
         # Phase 3 (warm): fresh agent, searches shared memory first.
         for inc in INCIDENTS:
-            warm.append(solve_warm(inc, memory))
+            result = solve_warm(inc, memory)
+            warm.append(result)
+            if recorder:
+                _trace_run(recorder, inc, result)
 
     s_cold, s_base, s_warm = summarise(cold), summarise(baseline), summarise(warm)
     return {
@@ -568,7 +631,62 @@ def run(memory_kind: str, repeat: int, reuse_promoted: bool = False) -> dict:
         },
         "per_incident": [asdict(r) | {"total_tokens_est": r.total_tokens_est}
                          for r in cold + baseline + warm],
-    }
+    }, recorder
+
+
+def export_patches() -> bytes:
+    """The six promoted fixes as a structured artifact (incident rows)."""
+    rows = [{"incident_id": inc.id, "title": inc.title,
+             "symptom": inc.symptom_cold, "root_cause": inc.root_cause,
+             "fix": inc.fix, "decision_trace": inc.decision_trace,
+             "verification": f"executable check '{inc.check_name}' passes"}
+            for inc in INCIDENTS]
+    return (json.dumps({"patches": rows}, indent=2) + "\n").encode("utf-8")
+
+
+def finish_trace(recorder, results_path: Path) -> Path:
+    """Artifacts + runbook KB upload + read-back verification.
+
+    Every step's outcome (or error) lands in bench/trace_evidence.json;
+    a failed verification never discards the evidence already collected.
+    """
+    from src.meko_trace import evidence_json
+
+    def attempt(name, fn):
+        try:
+            return fn()
+        except Exception as exc:  # record, don't lose prior evidence
+            recorder.evidence["verification"][name] = {
+                "error": f"{type(exc).__name__}: {exc}"}
+            print(f"WARNING: trace step {name} failed: {exc}", file=sys.stderr)
+            return None
+
+    patches = export_patches()
+    (ROOT / "bench" / "patches.json").write_bytes(patches)
+    results_record = attempt("artifact_results", lambda: recorder.put_artifact(
+        "results.json", results_path.read_bytes(), "application/json"))
+    attempt("artifact_patches", lambda: recorder.put_artifact(
+        "patches.json", patches, "application/json"))
+    if results_record:
+        recorder.evidence["verification"]["artifact_roundtrip"] = attempt(
+            "artifact_roundtrip",
+            lambda: recorder.verify_artifact_roundtrip(results_record))
+    attempt("runbook_upload",
+            lambda: recorder.upload_runbook(ROOT / "docs" / "RUNBOOK.md"))
+    attempt("runbook_search", lambda: recorder.prove_runbook_searchable(
+        "websocket reconnect storm jitter backoff runbook",
+        "full jitter"))
+    warm = [c for c in recorder.evidence["conversations"] if c["arm"] == "warm"]
+    if warm:
+        attempt("conversation_get",
+                lambda: recorder.verify_conversation(warm[0]["conversation_id"]))
+    attempt("datapack_counts", recorder.datapack_counts)
+    attempt("selflearning_status", recorder.selflearning)
+
+    evidence_path = ROOT / "bench" / "trace_evidence.json"
+    evidence_path.write_text(evidence_json(recorder.finalise()),
+                             encoding="utf-8")
+    return evidence_path
 
 
 def print_table(report: dict) -> None:
@@ -597,14 +715,27 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "bench" / "results.json"))
     ap.add_argument("--reuse-promoted", action="store_true",
                     help="skip memory_add/promote; search fixes already promoted")
+    ap.add_argument("--trace", action="store_true",
+                    help="record cold/warm runs in Meko (conversations, "
+                         "token usage, artifacts, runbook KB upload); "
+                         "requires --memory meko")
     args = ap.parse_args()
 
-    report = run(args.memory, max(1, args.repeat), args.reuse_promoted)
+    report, recorder = run(args.memory, max(1, args.repeat),
+                           args.reuse_promoted, trace=args.trace)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print_table(report)
     print(f"\nWrote {out}")
+    if recorder is not None:
+        evidence_path = finish_trace(recorder, out)
+        ev = recorder.evidence
+        print(f"Meko trace: {len(ev['conversations'])} conversations, "
+              f"{sum(len(c['messages']) for c in ev['conversations'])} messages, "
+              f"{len(ev['artifacts'])} artifacts, "
+              f"KB runbook state={((ev.get('knowledge_base') or {}).get('document_state'))}")
+        print(f"Wrote {evidence_path}")
     return 0
 
 

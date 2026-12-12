@@ -1,0 +1,595 @@
+{
+  "session_date": "2026-12-12",
+  "conversations": [
+    {
+      "incident_id": "INC-01",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-01-2026-12-12",
+      "conversation_id": "0ea8500185bd27d70481b5825ce5a682",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "623c8f68d6aab0d3ada24a9e466674ca"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "3875cfc51640aeb8660955db96a99af2"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "b00398f99578af5a50b7a3e5b9b395e7"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-01",
+        "input_tokens_est": 1987,
+        "output_tokens_est": 102,
+        "total_tokens_est": 2089,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-02",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-02-2026-12-12",
+      "conversation_id": "207081b308fbbf454684e49da640d471",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "92c7e618c3d25b3907fbe3e2c3e75a00"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "03739814d5bb517853449663f44440ef"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "7d8e3adffac2586b43bec32d6d21e13a"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-02",
+        "input_tokens_est": 2015,
+        "output_tokens_est": 92,
+        "total_tokens_est": 2107,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-03",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-03-2026-12-12",
+      "conversation_id": "4b83244b5c397745e1374616ab6dd2ce",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "363b7d47668ab1d45a574a5d85e1ba15"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "b4972aa67c7d7fa72975b3928e614aa1"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "00092b96842ba13bccd11122505bd92b"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-03",
+        "input_tokens_est": 2051,
+        "output_tokens_est": 92,
+        "total_tokens_est": 2143,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-04",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-04-2026-12-12",
+      "conversation_id": "e91904fe95e1b239b4ae0f56e43530df",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "0f97e7d9e69cdcd3a9f3d54f351fb0c7"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "5590f3d7d74f8c3d357f44246ea4b54d"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "f0926a8391cd8c427bab6714d1b985c2"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-04",
+        "input_tokens_est": 1996,
+        "output_tokens_est": 90,
+        "total_tokens_est": 2086,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-05",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-05-2026-12-12",
+      "conversation_id": "ec1637ca5076300ab7d50737f3e8eaca",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "5434b3cd3447478e74770cdb1618f372"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "3f3cfe10aa31f7d31e3adecefd469020"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "18489b3065e255ac36aaac2d3104cb64"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-05",
+        "input_tokens_est": 2113,
+        "output_tokens_est": 69,
+        "total_tokens_est": 2182,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-06",
+      "arm": "cold",
+      "team": [
+        "triage-ana",
+        "fix-bimo",
+        "verify-citra"
+      ],
+      "session_id": "never-solve-it-twice-cold-INC-06-2026-12-12",
+      "conversation_id": "e95e6c072eb41bc67adee898e35a8027",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-ana",
+          "message_id": "c8e0d608f972b2aabd0439c5933322af"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-bimo",
+          "message_id": "8c98fc3e72c3fd7c003aacfec5b5a573"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-citra",
+          "message_id": "319706e8edf6193adcd6d0830c8b577b"
+        }
+      ],
+      "token_usage": {
+        "name": "cold-solve-INC-06",
+        "input_tokens_est": 1970,
+        "output_tokens_est": 82,
+        "total_tokens_est": 2052,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": false,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-01",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-01-2026-12-12",
+      "conversation_id": "997246e82baaa92acd57d6f971cef491",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "633cc41c679930e24ded4afddfe2039e"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "b9c820bcff3a1351856136254bd463c8"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "6e046f2745971df5d9697b4ec35275f2"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-01",
+        "input_tokens_est": 191,
+        "output_tokens_est": 22,
+        "total_tokens_est": 213,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-02",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-02-2026-12-12",
+      "conversation_id": "e13ea9277d0074407ebc2640007ad8c6",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "4e81920d45efcd18e5f9c8280192d2c9"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "04e7494476d22befda8bc858a48af768"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "c19c217f65d03a036ba2ed6700e387b1"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-02",
+        "input_tokens_est": 174,
+        "output_tokens_est": 32,
+        "total_tokens_est": 206,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-03",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-03-2026-12-12",
+      "conversation_id": "db0fc46755422913df8394a34e19df06",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "d7335737b2a309e337b65d3b59d6e05a"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "136bc97ac2dc0d356fd8b0b73cb54365"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "a1b6e1af97001d43734aac461c965731"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-03",
+        "input_tokens_est": 174,
+        "output_tokens_est": 31,
+        "total_tokens_est": 205,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-04",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-04-2026-12-12",
+      "conversation_id": "ed6aa59d024a6db8f317b9e687f045e1",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "9419b75d345918286704512bd125902e"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "b1ab4f1585799d1d56acda771daeaf99"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "aaa5535adf57883bf4c620b23bf0490f"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-04",
+        "input_tokens_est": 170,
+        "output_tokens_est": 34,
+        "total_tokens_est": 204,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-05",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-05-2026-12-12",
+      "conversation_id": "6665d5d649f6669c3464a6fa9bffb774",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "8b34e21f6f97abe7360fb24bce555659"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "b6445bb5cf2c0c9cd6f3becc06231f8e"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "c7fd4708838c1c2f3ad63437858a6aa7"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-05",
+        "input_tokens_est": 151,
+        "output_tokens_est": 30,
+        "total_tokens_est": 181,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    },
+    {
+      "incident_id": "INC-06",
+      "arm": "warm",
+      "team": [
+        "triage-dodi",
+        "fix-eka",
+        "verify-fajar"
+      ],
+      "session_id": "never-solve-it-twice-warm-INC-06-2026-12-12",
+      "conversation_id": "eaec4addb7286c1ff28e75b5470719cd",
+      "messages": [
+        {
+          "phase": "triage",
+          "agent": "triage-dodi",
+          "message_id": "15749196af71f7fe6fd0019378ba6527"
+        },
+        {
+          "phase": "fix",
+          "agent": "fix-eka",
+          "message_id": "76439f9a05ab3365f5ea018ea54f8a4b"
+        },
+        {
+          "phase": "verify",
+          "agent": "verify-fajar",
+          "message_id": "a663454e54bfa4355fcf94782e848ddf"
+        }
+      ],
+      "token_usage": {
+        "name": "warm-solve-INC-06",
+        "input_tokens_est": 167,
+        "output_tokens_est": 34,
+        "total_tokens_est": 201,
+        "model": "deterministic-harness (ceil(chars/4) estimate, no LLM call)",
+        "observation_id": null
+      },
+      "memory_hit": true,
+      "passed": true
+    }
+  ],
+  "artifacts": [
+    {
+      "filename": "results.json",
+      "bytes": 6473,
+      "sha256_local": "50838b707231b24f735832bb37e1a0d903ee356b39531c86d1b897054600a96f",
+      "content_hash": "50838b707231b24f735832bb37e1a0d903ee356b39531c86d1b897054600a96f",
+      "response": {
+        "artifact_id": "2765247d-cdb6-4599-8e76-488b7b54a27c",
+        "content_hash": "50838b707231b24f735832bb37e1a0d903ee356b39531c86d1b897054600a96f",
+        "filename": "results.json",
+        "content_type": "application/json",
+        "size_bytes": 6473,
+        "stored_in": "db"
+      }
+    },
+    {
+      "filename": "patches.json",
+      "bytes": 4081,
+      "sha256_local": "23120c0c0db227c0db894dddccfc94d335c542f710c66833095e5860aec51b85",
+      "content_hash": "23120c0c0db227c0db894dddccfc94d335c542f710c66833095e5860aec51b85",
+      "response": {
+        "artifact_id": "ca078bae-a52d-42cf-abfa-da3c6d7e921c",
+        "content_hash": "23120c0c0db227c0db894dddccfc94d335c542f710c66833095e5860aec51b85",
+        "filename": "patches.json",
+        "content_type": "application/json",
+        "size_bytes": 4081,
+        "stored_in": "db"
+      }
+    }
+  ],
+  "knowledge_base": {
+    "filename": "RUNBOOK.md",
+    "bytes": 3297,
+    "sha256_local": "de57976366f5695fa9b49eea21fcadb97be81a045362f47ad524576131c758cf",
+    "already_uploaded": false,
+    "upload_http_status": 204,
+    "document_key": "de57976366f5695fa9b49eea21fcadb97be81a045362f47ad524576131c758cf/RUNBOOK.md",
+    "response": {
+      "key": "de57976366f5695fa9b49eea21fcadb97be81a045362f47ad524576131c758cf/RUNBOOK.md",
+      "already_uploaded": false,
+      "_upload_status": 204
+    },
+    "document_status": {
+      "index_name": "datapacks.knowledge_bases",
+      "document_name": "de57976366f5695fa9b49eea21fcadb97be81a045362f47ad524576131c758cf/RUNBOOK.md",
+      "document_status": "COMPLETED",
+      "chunks_processed": 8,
+      "document": {
+        "chunks_processed": 8,
+        "uploaded_at": "2026-12-12T06:46:08Z",
+        "size_bytes": 3297,
+        "status": "COMPLETED"
+      },
+      "document_key": "de57976366f5695fa9b49eea21fcadb97be81a045362f47ad524576131c758cf/RUNBOOK.md",
+      "filename": "RUNBOOK.md",
+      "state": "completed",
+      "message": "The file is indexed and searchable."
+    },
+    "document_state": "completed"
+  },
+  "verification": {
+    "artifact_roundtrip": {
+      "filename": "results.json",
+      "verified": true,
+      "sha256_roundtrip": "50838b707231b24f735832bb37e1a0d903ee356b39531c86d1b897054600a96f",
+      "bytes_roundtrip": 6473
+    },
+    "runbook_search": {
+      "query": "never solve it twice team rule search before solving process checklist",
+      "expected_substring": "never solve it twice",
+      "hits": [
+        {
+          "rerank_score": 0.9997263847818251,
+          "contains_expected": true,
+          "chunk_preview": "Section: Incident runbook \u00e2\u0080\u0094 search before solving\n\nTeam rule: never solve it twice. Before investigating any incident, the triage agent searches shared knowledge in the Meko datapack (knowledgebase_"
+        },
+        {
+          "rerank_score": 0.8975184781094979,
+          "contains_expected": false,
+          "chunk_preview": "Section: Incident runbook \u00e2\u0080\u0094 search before solving > Process checklist\n\nTriage: search shared knowledge first; record the conversation.Fix: apply the promoted fix on a hit, otherwise investigate cold"
+        },
+        {
+          "rerank_score": 0.3181546289754291,
+          "contains_expected": false,
+          "chunk_preview": "Section: Incident runbook \u00e2\u0080\u0094 search before solving > Known recurring incidents and their promoted fixes > Retry loop double-charges on timeout\n\nSymptom: customers are charged twice when the payment g"
+        }
+      ],
+      "found": true
+    },
+    "conversation_get": {
+      "conversation_id": "997246e82baaa92acd57d6f971cef491",
+      "message_count": 6,
+      "message_previews": [
+        "Incident report (fresh session, empty context): Listing endpoint shows empty final page; total count says more rows exist.",
+        "Searched shared knowledge first: hit on INC-01 (Pagination drops the last page). Retrieved promoted fix + decision trace; no re-investigation.",
+        "Apply the fix for INC-01 (warm solve)."
+      ]
+    },
+    "datapack_counts": {
+      "memory_count": 0,
+      "collective_memory_count": 6,
+      "learnings_count": 0,
+      "knowledge_base_file_count": 1,
+      "knowledge_chunk_count": 14
+    },
+    "selflearning_status": {
+      "quality": {
+        "pct": 0,
+        "potential_pct": 100,
+        "searches": 10,
+        "high": 0
+      },
+      "open_fixes": [
+        "add_context"
+      ],
+      "window": {
+        "from": "2026-11-29T00:00:00Z",
+        "to": "2026-12-13T00:00:00Z"
+      }
+    }
+  },
+  "tool_call_counts": {
+    "conversation_create": 12,
+    "conversation_add_message": 36,
+    "track_token_usage": 12,
+    "knowledgebase_search": 8,
+    "artifact_put": 2,
+    "artifact_get": 1,
+    "knowledgebase_upload_document": 1,
+    "knowledgebase_document_status": 2,
+    "conversation_get": 1,
+    "datapack_describe": 2,
+    "selflearning_status": 1
+  }
+}
